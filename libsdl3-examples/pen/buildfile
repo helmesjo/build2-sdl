@@ -1,6 +1,3 @@
-libs =
-#import libs += libhello%lib{hello}
+import libs = libsdl3%lib{SDL3}
 
-exe{pen}: {h c}{**} $libs
-
-c.poptions =+ "-I$out_root" "-I$src_root"
+./: exe{pen-drawing-lines}: c{01-drawing-lines/drawing-lines} $libs
