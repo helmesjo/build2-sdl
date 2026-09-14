@@ -1,6 +1,3 @@
-libs =
-#import libs += libhello%lib{hello}
+import libs = libsdl3%lib{SDL3}
 
-exe{asyncio}: {h c}{**} $libs
-
-c.poptions =+ "-I$out_root" "-I$src_root"
+./: exe{asyncio-load-bitmaps}: c{01-load-bitmaps/load-bitmaps} $libs
