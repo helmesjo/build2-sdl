@@ -1,6 +1,4 @@
-libs =
-#import libs += libhello%lib{hello}
+import libs = libsdl3%lib{SDL3}
 
-exe{misc}: {h c}{**} $libs
-
-c.poptions =+ "-I$out_root" "-I$src_root"
+./: exe{misc-power}:     c{01-power/power}         $libs
+./: exe{misc-clipboard}: c{02-clipboard/clipboard}  $libs
