@@ -1,6 +1,3 @@
-libs =
-#import libs += libhello%lib{hello}
+import libs = libsdl3%lib{SDL3}
 
-exe{camera}: {h c}{**} $libs
-
-c.poptions =+ "-I$out_root" "-I$src_root"
+./: exe{camera-read-and-draw}: c{01-read-and-draw/read-and-draw} $libs
