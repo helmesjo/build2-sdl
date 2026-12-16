@@ -268,6 +268,24 @@ lib{SDL3}: build_config/h{SDL_build_config}
 
 ./: file{config/README.md}
 
+# Generated SDL_revision.h, installed in place of the source one. It is
+# generated into its own directory, searched before the source headers.
+#
+revision/SDL3/h{SDL_revision}: build_config/in{SDL_revision.h.cmake}
+{
+  autoconf.flavor = cmake
+
+  SDL_VENDOR_INFO = false
+  SDL_REVISION = "SDL-release-$version.major.$version.minor.$version.patch"
+
+  install = include/SDL3/
+}
+
+revision/SDL3/h{SDL_revision}: fsdir{revision/SDL3/}
+fsdir{revision/SDL3/}: fsdir{revision/}
+
+lib{SDL3}: revision/SDL3/h{SDL_revision}
+
 # Build options.
 #
 out_pfx_inc = [dir_path] $out_root/include/
@@ -275,10 +293,11 @@ src_pfx_inc = [dir_path] $src_root/include/
 out_pfx_src = [dir_path] $out_root/src/
 src_pfx_src = [dir_path] $src_root/src/
 out_pfx_cfg = [dir_path] $out_root/src/build_config/
+out_pfx_rev = [dir_path] $out_root/src/revision/
 
 c.poptions  =+ -D_GNU_SOURCE=1
-cc.poptions =+ "-I$out_pfx_cfg" "-I$out_pfx_src" "-I$src_pfx_src" \
-               "-I$out_pfx_inc" "-I$src_pfx_inc" \
+cc.poptions =+ "-I$out_pfx_rev" "-I$out_pfx_cfg" "-I$out_pfx_src" \
+               "-I$src_pfx_src" "-I$out_pfx_inc" "-I$src_pfx_inc" \
                -DUSING_GENERATED_CONFIG_H
 
 # These sources only compile when their optional system package is found.
@@ -366,7 +385,7 @@ objs{*}: cc.poptions += -DDLL_EXPORT
 #
 lib{SDL3}:
 {
-  cc.export.poptions = "-I$out_pfx_inc" "-I$src_pfx_inc"
+  cc.export.poptions = "-I$out_pfx_rev" "-I$out_pfx_inc" "-I$src_pfx_inc"
   cc.export.libs = $intf_libs
 }
 

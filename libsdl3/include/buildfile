@@ -9,3 +9,7 @@ h{*}:
   install         = include/
   install.subdirs = true
 }
+
+# SDL_revision.h is generated and installed by src/buildfile.
+#
+h{SDL_revision*}: install = false
