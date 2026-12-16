@@ -1,6 +1,21 @@
 intf_libs = # Interface dependencies.
 impl_libs = # Implementation dependencies.
-#import xxxx_libs += libhello%lib{hello}
+
+# None of these appear in the public headers (SDL3/SDL_vulkan.h,
+# SDL3/SDL_egl.h, and SDL3/SDL_opengles2*.h define their own minimal types),
+# so all of them are implementation dependencies.
+#
+import impl_libs = \
+  libvulkan-headers%lib{vulkan-headers} \
+  libegl-registry%lib{egl-registry} \
+  libopengl-registry%lib{opengl-registry} \
+  libminiz%lib{miniz} \
+  stb_image%lib{stb_image}
+
+if ($c.target.class == 'windows')
+  import impl_libs += libdirectx-headers%lib{directx-headers}
+
+./: lib{SDL3}
 
 # Public headers.
 #
@@ -10,11 +25,248 @@ include $pub
 
 pub_hdrs = $($pub/ pub_hdrs)
 
-lib{sdl3}: $pub/{$pub_hdrs}
+lib{SDL3}: $pub/{$pub_hdrs}
 
 # Private headers and sources as well as dependencies.
 #
-lib{sdl3}: {h c}{**} $impl_libs $intf_libs
+# Upstream's source tree carries backends for every platform SDL supports.
+# Only the directories this package builds are listed: the portable core
+# below and the per-platform backends further down.
+#
+lib{SDL3}: {h c}{*}
+
+lib{SDL3}: \
+  atomic/{h c}{*} \
+  core/{h c}{*} \
+  cpuinfo/{h c}{*} \
+  dynapi/{h c}{*} \
+  events/{h c}{*} \
+  stdlib/{h c}{*} \
+  video/{h c}{*} \
+  video/yuv2rgb/{h c}{*} \
+  video/dummy/{h c}{*} \
+  video/offscreen/{h c}{*} \
+  video/khronos/vulkan/h{vulkan} \
+  audio/{h c}{*} \
+  audio/dummy/{h c}{*} \
+  audio/disk/{h c}{*} \
+  render/{h c}{*} \
+  render/software/{h c}{*} \
+  render/opengl/{h c}{*} \
+  render/opengles2/{h c}{*} \
+  render/gpu/{h c}{*} \
+  render/gpu/shaders/h{*} \
+  render/vulkan/{h c}{*} \
+  gpu/{h c}{*} \
+  gpu/vulkan/{h c}{*} \
+  joystick/{h c}{*} \
+  joystick/virtual/{h c}{*} \
+  joystick/hidapi/{h c}{*} \
+  joystick/hidapi/steam/h{*} \
+  haptic/{h c}{*} \
+  haptic/dummy/{h c}{*} \
+  haptic/hidapi/{h c}{*} \
+  sensor/{h c}{*} \
+  camera/{h c}{*} \
+  camera/dummy/{h c}{*} \
+  thread/{h c}{*} \
+  timer/{h c}{*} \
+  time/{h c}{*} \
+  filesystem/{h c}{*} \
+  loadso/{h c}{*} \
+  locale/{h c}{*} \
+  misc/{h c}{*} \
+  power/{h c}{*} \
+  process/{h c}{*} \
+  storage/{h c}{*} \
+  storage/generic/{h c}{*} \
+  storage/steam/{h c}{*} \
+  dialog/{h c}{*} \
+  tray/{h c}{*} \
+  main/{h c}{*} \
+  main/generic/{h c}{*} \
+  io/{h c}{*} \
+  io/generic/{h c}{*} \
+  hidapi/c{SDL_hidapi} \
+  hidapi/h{SDL_hidapi_*} \
+  hidapi/hidapi/h{hidapi} \
+  libm/{h c}{*}
+
+macos   = ($c.target.class == 'macos')
+linux   = ($c.target.class == 'linux')
+windows = ($c.target.class == 'windows')
+posix   = (!$windows)
+
+# SDL_hidapi.c #includes the hidapi backend for the target platform, and the
+# pthread backend #includes the generic semaphore implementation. These are
+# never compiled on their own.
+#
+lib{SDL3}: hidapi/mac/{h c}{*}:    include = ($macos ? adhoc : false)
+lib{SDL3}: hidapi/linux/c{hid}:    include = ($linux ? adhoc : false)
+lib{SDL3}: hidapi/libusb/{h c}{*}: include = ($linux ? adhoc : false)
+lib{SDL3}: hidapi/windows/h{*} \
+           hidapi/windows/c{hid hidapi_descriptor_reconstruct}: \
+                                   include = ($windows ? adhoc : false)
+
+lib{SDL3}: thread/generic/h{SDL_systhread_c} \
+           thread/generic/c{SDL_syssem}: include = ($posix ? adhoc : false)
+
+# macOS backends.
+#
+lib{SDL3}: \
+  video/cocoa/{h c m}{*} \
+  audio/coreaudio/{h c m}{*} \
+  camera/coremedia/{h c m}{*} \
+  dialog/cocoa/{h c m}{*} \
+  filesystem/cocoa/{h c m}{*} \
+  gpu/metal/{h c m}{*} \
+  joystick/apple/{h c m}{*} \
+  joystick/darwin/{h c m}{*} \
+  haptic/darwin/{h c m}{*} \
+  locale/macos/{h c m}{*} \
+  misc/macos/{h c m}{*} \
+  power/macos/{h c m}{*} \
+  render/metal/{h c m}{*} \
+  tray/cocoa/{h c m}{*} \
+  thread/pthread/{h c}{*} \
+  time/unix/{h c}{*} \
+  timer/unix/{h c}{*} \
+  loadso/dlopen/{h c}{*} \
+  sensor/dummy/{h c}{*} \
+  core/unix/{h c}{*}: include = $macos
+
+# Linux backends. The D-Bus, IBus and KMS/DRM sources depend on optional
+# system packages and are added further down.
+#
+lib{SDL3}: \
+  video/x11/{h c}{*} \
+  video/wayland/{h c}{*} \
+  audio/alsa/{h c}{*} \
+  audio/pulseaudio/{h c}{*} \
+  audio/pipewire/{h c}{*} \
+  audio/jack/{h c}{*} \
+  audio/sndio/{h c}{*} \
+  core/linux/{h c}{* -SDL_dbus -SDL_system_theme -SDL_progressbar \
+                     -SDL_fcitx -SDL_ibus} \
+  core/unix/{h c}{*} \
+  filesystem/unix/{h c}{*} \
+  joystick/linux/{h c}{*} \
+  haptic/linux/{h c}{*} \
+  locale/unix/{h c}{*} \
+  misc/unix/{h c}{*} \
+  power/linux/{h c}{*} \
+  thread/pthread/{h c}{*} \
+  time/unix/{h c}{*} \
+  timer/unix/{h c}{*} \
+  loadso/dlopen/{h c}{*} \
+  dialog/unix/{h c}{*} \
+  tray/unix/{h c}{*} \
+  camera/v4l2/{h c}{*} \
+  camera/pipewire/{h c}{*} \
+  sensor/dummy/{h c}{*} \
+  io/io_uring/{h c}{*}: include = $linux
+
+lib{SDL3}: \
+  filesystem/posix/{h c}{*} \
+  process/posix/{h c}{*}: include = $posix
+
+# Windows backends. The GameInput support in video/windows and core/windows
+# is C++ and guards itself with HAVE_GAMEINPUT_H. core/windows/pch_cpp.cpp
+# is only used by upstream's Visual Studio projects.
+#
+lib{SDL3}: \
+  video/windows/{h c cxx}{*} \
+  video/directx/h{*} \
+  audio/wasapi/{h c}{*} \
+  audio/directsound/{h c}{*} \
+  core/windows/{h c cxx}{* -pch_cpp} \
+  filesystem/windows/{h c}{*} \
+  joystick/windows/{h c}{*} \
+  haptic/windows/{h c}{*} \
+  locale/windows/{h c}{*} \
+  misc/windows/{h c}{*} \
+  power/windows/{h c}{*} \
+  thread/windows/{h c}{*} \
+  time/windows/{h c}{*} \
+  timer/windows/{h c}{*} \
+  loadso/windows/{h c}{*} \
+  main/windows/{h c}{*} \
+  process/windows/{h c}{*} \
+  dialog/windows/{h c}{*} \
+  tray/windows/{h c}{*} \
+  camera/mediafoundation/{h c}{*} \
+  sensor/windows/{h c}{*} \
+  render/direct3d/{h c}{*} \
+  render/direct3d11/{h c}{*} \
+  render/direct3d12/{h c}{*} \
+  gpu/d3d12/{h c}{*} \
+  io/windows/{h c}{*}: include = $windows
+
+# Windows uses the generic condition variable and reader-writer lock.
+#
+lib{SDL3}: thread/generic/h{SDL_syscond_c SDL_sysrwlock_c SDL_systhread_c} \
+           thread/generic/c{SDL_syscond SDL_sysrwlock}: include = $windows
+
+# Generated SDL_build_config.h.
+#
+# Upstream's CMake template is processed with the autoconf module. Each
+# #cmakedefine name is resolved, in order, from:
+#
+# 1. autoconf.substitutions: the platform map (config/subs-*.build)
+# 2. variables on the target: optional system packages (config/apply-*.build)
+# 3. project checks in build/autoconf/checks/
+# 4. libbuild2-autoconf builtin checks
+#
+# See config/README.md for details.
+#
+using autoconf
+
+switch $c.target.class
+{
+  case 'macos'
+    source $src_base/config/subs-macos.build
+
+  case 'windows'
+    source $src_base/config/subs-windows.build
+
+  default
+    source $src_base/config/subs-linux.build
+}
+
+# All the configuration files are listed so that dist includes them and
+# editing any of them updates the header.
+#
+build_config/h{SDL_build_config}: \
+  build_config/in{SDL_build_config.h.cmake} \
+  config/buildfile{subs-macos subs-linux subs-windows \
+                   apply-system-header-probes apply-system-feature-probes}
+{
+  autoconf.flavor = cmake
+  autoconf.substitutions = $config_subs
+
+  # Upstream's template uses its own names for these checks.
+  #
+  autoconf.aliases  = HAVE_ST_MTIM@HAVE_STRUCT_STAT_ST_MTIM_TV_NSEC
+  autoconf.aliases += HAVE_SA_SIGACTION@HAVE_STRUCT_SIGACTION_SA_SIGACTION
+  autoconf.aliases += HAVE_ISINF_FLOAT_MACRO@HAVE_ISINF
+  autoconf.aliases += HAVE_ISNAN_FLOAT_MACRO@HAVE_ISNAN
+  autoconf.aliases += HAVE_GCC_ATOMICS@HAVE___SYNC_BOOL_COMPARE_AND_SWAP
+  autoconf.aliases += \
+    HAVE_GCC_SYNC_LOCK_TEST_AND_SET@HAVE___SYNC_LOCK_TEST_AND_SET
+}
+
+dbus_on   = false
+ibus_on   = false
+kmsdrm_on = false
+
+if $windows
+  source $src_base/config/apply-system-header-probes.build
+elif ($linux || $c.target.class == 'bsd')
+  source $src_base/config/apply-system-feature-probes.build
+
+lib{SDL3}: build_config/h{SDL_build_config}
+
+./: file{config/README.md}
 
 # Build options.
 #
@@ -22,32 +274,85 @@ out_pfx_inc = [dir_path] $out_root/include/
 src_pfx_inc = [dir_path] $src_root/include/
 out_pfx_src = [dir_path] $out_root/src/
 src_pfx_src = [dir_path] $src_root/src/
+out_pfx_cfg = [dir_path] $out_root/src/build_config/
 
-c.poptions =+ "-I$out_pfx_src" "-I$src_pfx_src" \
-              "-I$out_pfx_inc" "-I$src_pfx_inc"
+c.poptions  =+ -D_GNU_SOURCE=1
+cc.poptions =+ "-I$out_pfx_cfg" "-I$out_pfx_src" "-I$src_pfx_src" \
+               "-I$out_pfx_inc" "-I$src_pfx_inc" \
+               -DUSING_GENERATED_CONFIG_H
+
+# These sources only compile when their optional system package is found.
+#
+lib{SDL3}: core/linux/{h c}{SDL_dbus SDL_system_theme SDL_progressbar SDL_fcitx}: \
+  include = ($linux && $dbus_on)
+
+lib{SDL3}: core/linux/{h c}{SDL_ibus}: \
+  include = ($linux && $ibus_on)
+
+lib{SDL3}: video/kmsdrm/{h c}{*}: \
+  include = ($linux && $kmsdrm_on)
+
+lib{SDL3}: joystick/gdk/{h cxx}{*}: include = $windows
+
+lib{SDL3}: $impl_libs $intf_libs
+
+# System libraries, as upstream links them.
+#
+if $macos
+{
+  # Upstream requires Objective-C ARC for the Cocoa backends.
+  #
+  c.coptions += -fobjc-arc
+
+  c.libs += -framework CoreMedia -framework CoreVideo -framework Cocoa \
+            -framework IOKit -framework ForceFeedback -framework Carbon \
+            -framework CoreAudio -framework AudioToolbox -framework AVFoundation \
+            -framework Foundation -framework GameController -framework Metal \
+            -framework QuartzCore \
+            -weak_framework CoreHaptics -weak_framework UniformTypeIdentifiers
+}
+elif ($c.target.class == 'linux' || $c.target.class == 'bsd')
+  c.libs += -pthread -lm -ldl
+elif $windows
+{
+  if ($c.target.system == 'mingw32')
+    cc.libs += -luser32 -lgdi32 -lwinmm -limm32 -lole32 -loleaut32 \
+               -lversion -luuid -ladvapi32 -lsetupapi -lshell32
+  else
+  {
+    cc.libs += user32.lib gdi32.lib winmm.lib imm32.lib ole32.lib oleaut32.lib \
+               version.lib uuid.lib advapi32.lib setupapi.lib shell32.lib
+
+    # SDL_string.c calls the CRT's POSIX-named and non-_s functions, as
+    # upstream's MSVC build does.
+    #
+    c.poptions += -D_CRT_SECURE_NO_DEPRECATE -D_CRT_NONSTDC_NO_DEPRECATE \
+                  -D_CRT_SECURE_NO_WARNINGS
+  }
+}
 
 #obja{*}: c.poptions += -DSDL3_STATIC_BUILD
 #objs{*}: c.poptions += -DSDL3_SHARED_BUILD
 
 # Export options.
 #
-lib{sdl3}:
+lib{SDL3}:
 {
-  c.export.poptions = "-I$out_pfx_inc" "-I$src_pfx_inc"
-  c.export.libs = $intf_libs
+  cc.export.poptions = "-I$out_pfx_inc" "-I$src_pfx_inc"
+  cc.export.libs = $intf_libs
 }
 
-#liba{sdl3}: c.export.poptions += -DSDL3_STATIC
-#libs{sdl3}: c.export.poptions += -DSDL3_SHARED
+#liba{SDL3}: c.export.poptions += -DSDL3_STATIC
+#libs{SDL3}: c.export.poptions += -DSDL3_SHARED
 
 # For pre-releases use the complete version to make sure they cannot
 # be used in place of another pre-release or the final version. See
 # the version module for details on the version.* variable values.
 #
 if $version.pre_release
-  lib{sdl3}: bin.lib.version = "-$version.project_id"
+  lib{SDL3}: bin.lib.version = "-$version.project_id"
 else
-  lib{sdl3}: bin.lib.version = "-$version.major.$version.minor"
+  lib{SDL3}: bin.lib.version = "-$version.major.$version.minor"
 
 # Don't install private headers.
 #

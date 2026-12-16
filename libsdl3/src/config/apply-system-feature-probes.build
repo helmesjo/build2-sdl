@@ -1,0 +1,151 @@
+# Optional Linux backends. As upstream, a backend is enabled when its system
+# libraries are installed and they are loaded at run time, so nothing is
+# linked. The Wayland backend is not supported yet.
+#
+# A library is only found in the compiler's library directories (add others
+# with config.cc.loptions=-L<dir>), and a pkg-config file that requires a
+# package that is not found fails the load.
+#
+import? [rule_hint=c.link] x11      = x11%libs{X11}
+import? [rule_hint=c.link] xcb      = xcb%libs{xcb}
+import? [rule_hint=c.link] xext     = xext%libs{Xext}
+import? [rule_hint=c.link] xcursor  = xcursor%libs{Xcursor}
+import? [rule_hint=c.link] xi       = xi%libs{Xi}
+import? [rule_hint=c.link] xfixes   = xfixes%libs{Xfixes}
+import? [rule_hint=c.link] xrandr   = xrandr%libs{Xrandr}
+import? [rule_hint=c.link] xss      = xscrnsaver%libs{Xss}
+import? [rule_hint=c.link] xtst     = xtst%libs{Xtst}
+import? [rule_hint=c.link] gl       = gl%libs{GL}
+import? [rule_hint=c.link] glx      = glx%libs{GLX}
+import? [rule_hint=c.link] drm      = libdrm%libs{drm}
+import? [rule_hint=c.link] gbm      = gbm%libs{gbm}
+import? [rule_hint=c.link] alsa     = alsa%libs{asound}
+import? [rule_hint=c.link] pulse    = libpulse%libs{pulse}
+import? [rule_hint=c.link] pipewire = libpipewire%libs{pipewire-0.3}
+import? [rule_hint=c.link] jack     = jack%libs{jack}
+import? [rule_hint=c.link] sndio    = sndio%libs{sndio}
+import? [rule_hint=c.link] dbus     = dbus%libs{dbus-1}
+import? [rule_hint=c.link] ibus     = ibus%libs{ibus-1.0}
+import? [rule_hint=c.link] udev     = libudev%libs{udev}
+import? [rule_hint=c.link] usb      = libusb%libs{usb-1.0}
+import? [rule_hint=c.link] uring    = liburing%libs{uring-ffi}
+import? [rule_hint=c.link] fribidi  = fribidi%libs{fribidi}
+import? [rule_hint=c.link] thai     = libthai%libs{thai}
+
+for l: $x11 $xcb $xext $xcursor $xi $xfixes $xrandr $xss $xtst $gl $glx \
+       $drm $gbm $alsa $pulse $pipewire $jack $sndio $dbus $ibus $udev $usb \
+       $uring $fribidi $thai
+  cc.poptions += $($l: cc.export.poptions)
+
+# Upstream requires Xext and, through the Vulkan headers, xcb for X11.
+#
+x11_on      = ($x11 != [null] && $xcb != [null] && $xext != [null])
+xi_on       = ($x11_on && $xi != [null])
+kmsdrm_on   = ($drm != [null] && $gbm != [null])
+pipewire_on = ($pipewire != [null])
+dbus_on     = ($dbus != [null])
+ibus_on     = ($ibus != [null])
+
+build_config/h{SDL_build_config}:
+{
+  SDL_VIDEO_DRIVER_X11                 = $x11_on
+  SDL_VIDEO_DRIVER_X11_DYNAMIC         = ($x11_on ? '"libX11.so.6"' : false)
+  SDL_VIDEO_DRIVER_X11_DYNAMIC_XEXT    = ($x11_on ? '"libXext.so.6"' : false)
+  SDL_VIDEO_DRIVER_X11_HAS_XKBLIB      = $x11_on
+  SDL_VIDEO_DRIVER_X11_SUPPORTS_GENERIC_EVENTS = $x11_on
+  SDL_VIDEO_DRIVER_X11_XDBE            = $x11_on
+  SDL_VIDEO_DRIVER_X11_XSHAPE          = $x11_on
+  SDL_VIDEO_DRIVER_X11_XSYNC           = $x11_on
+
+  SDL_VIDEO_DRIVER_X11_XCURSOR         = ($x11_on && $xcursor != [null])
+  SDL_VIDEO_DRIVER_X11_DYNAMIC_XCURSOR = \
+    ($x11_on && $xcursor != [null] ? '"libXcursor.so.1"' : false)
+
+  SDL_VIDEO_DRIVER_X11_XINPUT2         = $xi_on
+  SDL_VIDEO_DRIVER_X11_DYNAMIC_XINPUT2 = ($xi_on ? '"libXi.so.6"' : false)
+  SDL_VIDEO_DRIVER_X11_XINPUT2_SUPPORTS_MULTITOUCH = $xi_on
+  SDL_VIDEO_DRIVER_X11_XINPUT2_SUPPORTS_SCROLLINFO = $xi_on
+
+  # Upstream only enables gestures if XIGesturePinchEvent compiles, which
+  # needs libXi 1.8 headers. They cannot be told apart from the older ones
+  # without compiling, so gestures are off.
+  #
+  SDL_VIDEO_DRIVER_X11_XINPUT2_SUPPORTS_GESTURE = false
+
+  SDL_VIDEO_DRIVER_X11_XFIXES          = ($xi_on && $xfixes != [null])
+  SDL_VIDEO_DRIVER_X11_DYNAMIC_XFIXES  = \
+    ($xi_on && $xfixes != [null] ? '"libXfixes.so.3"' : false)
+
+  SDL_VIDEO_DRIVER_X11_XRANDR          = ($x11_on && $xrandr != [null])
+  SDL_VIDEO_DRIVER_X11_DYNAMIC_XRANDR  = \
+    ($x11_on && $xrandr != [null] ? '"libXrandr.so.2"' : false)
+
+  SDL_VIDEO_DRIVER_X11_XSCRNSAVER      = ($x11_on && $xss != [null])
+  SDL_VIDEO_DRIVER_X11_DYNAMIC_XSS     = \
+    ($x11_on && $xss != [null] ? '"libXss.so.1"' : false)
+
+  SDL_VIDEO_DRIVER_X11_XTEST           = ($x11_on && $xtst != [null])
+  SDL_VIDEO_DRIVER_X11_DYNAMIC_XTEST   = \
+    ($x11_on && $xtst != [null] ? '"libXtst.so.6"' : false)
+
+  SDL_VIDEO_OPENGL_GLX = ($x11_on && $gl != [null] && $glx != [null])
+
+  SDL_VIDEO_DRIVER_KMSDRM             = $kmsdrm_on
+  SDL_VIDEO_DRIVER_KMSDRM_DYNAMIC     = ($kmsdrm_on ? '"libdrm.so.2"' : false)
+  SDL_VIDEO_DRIVER_KMSDRM_DYNAMIC_GBM = ($kmsdrm_on ? '"libgbm.so.1"' : false)
+
+  SDL_VIDEO_DRIVER_WAYLAND                  = false
+  SDL_VIDEO_DRIVER_WAYLAND_DYNAMIC          = false
+  SDL_VIDEO_DRIVER_WAYLAND_DYNAMIC_CURSOR   = false
+  SDL_VIDEO_DRIVER_WAYLAND_DYNAMIC_EGL      = false
+  SDL_VIDEO_DRIVER_WAYLAND_DYNAMIC_LIBDECOR = false
+  SDL_VIDEO_DRIVER_WAYLAND_DYNAMIC_XKBCOMMON = false
+  HAVE_LIBDECOR_H                           = false
+
+  SDL_AUDIO_DRIVER_ALSA               = ($alsa != [null])
+  SDL_AUDIO_DRIVER_ALSA_DYNAMIC       = \
+    ($alsa != [null] ? '"libasound.so.2"' : false)
+  SDL_AUDIO_DRIVER_PULSEAUDIO         = ($pulse != [null])
+  SDL_AUDIO_DRIVER_PULSEAUDIO_DYNAMIC = \
+    ($pulse != [null] ? '"libpulse.so.0"' : false)
+  SDL_AUDIO_DRIVER_PIPEWIRE           = $pipewire_on
+  SDL_AUDIO_DRIVER_PIPEWIRE_DYNAMIC   = \
+    ($pipewire_on ? '"libpipewire-0.3.so.0"' : false)
+  SDL_AUDIO_DRIVER_JACK               = ($jack != [null])
+  SDL_AUDIO_DRIVER_JACK_DYNAMIC       = \
+    ($jack != [null] ? '"libjack.so.0"' : false)
+  SDL_AUDIO_DRIVER_SNDIO              = ($sndio != [null])
+  SDL_AUDIO_DRIVER_SNDIO_DYNAMIC      = \
+    ($sndio != [null] ? '"libsndio.so.7"' : false)
+
+  SDL_CAMERA_DRIVER_PIPEWIRE          = $pipewire_on
+  SDL_CAMERA_DRIVER_PIPEWIRE_DYNAMIC  = \
+    ($pipewire_on ? '"libpipewire-0.3.so.0"' : false)
+
+  # The Linux kernel interfaces.
+  #
+  SDL_CAMERA_DRIVER_V4L2 = $linux
+  SDL_INPUT_LINUXEV      = $linux
+  SDL_INPUT_LINUXKD      = $linux
+
+  # Fcitx support only needs D-Bus (as upstream).
+  #
+  HAVE_DBUS_DBUS_H = $dbus_on
+  HAVE_FCITX       = $dbus_on
+  HAVE_IBUS_IBUS_H = $ibus_on
+  SDL_USE_IME      = ($dbus_on || $ibus_on)
+
+  HAVE_LIBUDEV_H   = ($udev != [null])
+  SDL_UDEV_DYNAMIC = ($udev != [null] ? '"libudev.so.1"' : false)
+
+  HAVE_LIBUSB        = ($usb != [null])
+  SDL_LIBUSB_DYNAMIC = ($usb != [null] ? '"libusb-1.0.so.0"' : false)
+
+  HAVE_LIBURING_H = ($uring != [null])
+
+  HAVE_FRIBIDI_H      = ($fribidi != [null])
+  SDL_FRIBIDI_DYNAMIC = ($fribidi != [null] ? '"libfribidi.so.0"' : false)
+
+  HAVE_LIBTHAI_H      = ($thai != [null])
+  SDL_LIBTHAI_DYNAMIC = ($thai != [null] ? '"libthai.so.0"' : false)
+}

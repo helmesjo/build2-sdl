@@ -1,0 +1,16 @@
+# Optional Windows SDK components, enabled when their headers are installed.
+#
+# gameinput.h comes with the Microsoft GDK, not with the Windows SDK. As
+# upstream, it enables both HAVE_GAMEINPUT_H and SDL_JOYSTICK_GAMEINPUT.
+#
+# windows.gaming.input.h comes with the Windows 10 SDK and mingw-w64 11.
+#
+gameinput_h = ($c.find_system_header("gameinput.h") != [null])
+
+build_config/h{SDL_build_config}:
+{
+  HAVE_GAMEINPUT_H       = $gameinput_h
+  SDL_JOYSTICK_GAMEINPUT = $gameinput_h
+  SDL_JOYSTICK_WGI       = \
+    ($c.find_system_header("windows.gaming.input.h") != [null])
+}

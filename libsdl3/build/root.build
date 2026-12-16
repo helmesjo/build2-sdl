@@ -3,9 +3,26 @@
 #c.internal.scope = current
 
 using c
+using c.objc
+
+# The Cocoa backends use Objective-C ARC and the Apple SDK headers, which
+# require Clang (upstream fails the same way).
+#
+if ($c.target.class == 'macos' && $c.id != 'clang' && $c.id != 'clang-apple')
+  fail 'libsdl3 requires Clang on macOS (Objective-C ARC)'
 
 h{*}: extension = h
 c{*}: extension = c
+m{*}: extension = m
+
+# The Windows GameInput support is C++. Its sources include the same .h
+# headers as the C sources, so hxx{} is not used.
+#
+cxx.std = latest
+
+using cxx
+
+cxx{*}: extension = cpp
 
 # The test target for cross-testing (running tests under Wine, etc).
 #
