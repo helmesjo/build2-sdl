@@ -377,10 +377,37 @@ lib{SDL3}:
 # be used in place of another pre-release or the final version. See
 # the version module for details on the version.* variable values.
 #
+# Otherwise match upstream's library names: libSDL3.so.0 (real name
+# libSDL3.so.0.<minor>.<patch>) on Linux and BSD, libSDL3.0.dylib on
+# macOS, and SDL3.dll on Windows, including MinGW.
+#
 if $version.pre_release
   lib{SDL3}: bin.lib.version = "-$version.project_id"
-else
-  lib{SDL3}: bin.lib.version = "-$version.major.$version.minor"
+elif $linux
+  lib{SDL3}: bin.lib.version = linux@"0.$version.minor.$version.patch"
+elif ($c.target.class == 'bsd')
+  lib{SDL3}: bin.lib.version = bsd@"0.$version.minor.$version.patch"
+elif $macos
+  lib{SDL3}: bin.lib.version = ".0"
+elif $windows
+  lib{SDL3}: bin.lib.version = ""
+
+if ($c.target.system == 'mingw32')
+  libs{SDL3}: bin.lib.prefix =
+
+# Upstream's Mach-O compatibility and current versions for a stable release
+# (even minor version): 100 * minor + 1, with the patch version as the
+# current version's minor component.
+#
+if $macos
+{
+  assert ($regex.match($string($version.minor), '[0-9]*[02468]')) \
+    "libsdl3 expects an even (stable) SDL minor version"
+
+  libs{SDL3}: cc.loptions += \
+    "-Wl,-compatibility_version,$(version.minor)01.0.0" \
+    "-Wl,-current_version,$(version.minor)01.$version.patch.0"
+}
 
 # Don't install private headers.
 #
