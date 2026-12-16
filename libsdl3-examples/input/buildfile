@@ -4,3 +4,7 @@ import libs = libsdl3%lib{SDL3}
 ./: exe{input-joystick-events}:  c{02-joystick-events/joystick-events}   $libs
 ./: exe{input-gamepad-polling}:  c{03-gamepad-polling/gamepad-polling}   $libs
 ./: exe{input-gamepad-events}:   c{04-gamepad-events/gamepad-events}     $libs
+
+# Data file the example loads at run time (upstream's DATAFILES).
+#
+exe{input-gamepad-polling}: file{gamepad_front.png}: include = adhoc

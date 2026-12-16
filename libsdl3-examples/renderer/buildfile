@@ -16,3 +16,10 @@ import libs = libsdl3%lib{SDL3}
 ./: exe{renderer-read-pixels}:        c{17-read-pixels/read-pixels}                $libs
 ./: exe{renderer-debug-text}:         c{18-debug-text/debug-text}                  $libs
 ./: exe{renderer-affine-textures}:    c{19-affine-textures/affine-textures}        $libs
+
+# Data file the examples load at run time (upstream's DATAFILES).
+#
+exe{renderer-textures renderer-rotating-textures renderer-scaling-textures \
+    renderer-geometry renderer-color-mods renderer-viewport \
+    renderer-cliprect renderer-read-pixels renderer-affine-textures}: \
+  file{sample.png}: include = adhoc

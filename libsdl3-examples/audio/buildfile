@@ -5,3 +5,8 @@ import libs = libsdl3%lib{SDL3}
 ./: exe{audio-load-wav}:                 c{03-load-wav/load-wav}                                 $libs
 ./: exe{audio-multiple-streams}:         c{04-multiple-streams/multiple-streams}                 $libs
 ./: exe{audio-planar-data}:              c{05-planar-data/planar-data}                           $libs
+
+# Data files the examples load at run time (upstream's DATAFILES).
+#
+exe{audio-load-wav}: file{sample.wav}: include = adhoc
+exe{audio-multiple-streams}: file{sample.wav sword.wav}: include = adhoc

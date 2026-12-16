@@ -1,3 +1,8 @@
 import libs = libsdl3%lib{SDL3}
 
 ./: exe{asyncio-load-bitmaps}: c{01-load-bitmaps/load-bitmaps} $libs
+
+# Data files the example loads at run time (upstream's DATAFILES).
+#
+exe{asyncio-load-bitmaps}: \
+  file{sample.png gamepad_front.png speaker.png icon2x.png}: include = adhoc
