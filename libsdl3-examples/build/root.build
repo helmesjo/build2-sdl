@@ -6,3 +6,12 @@ using c
 
 h{*}: extension = h
 c{*}: extension = c
+
+# The examples are interactive programs: build them, but do not run them as
+# tests or install them (upstream's SDL_INSTALL_EXAMPLES is off by default).
+#
+exe{*}:
+{
+  test = false
+  install = false
+}
