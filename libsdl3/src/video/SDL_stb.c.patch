@@ -1,0 +1,160 @@
+--- SDL_stb.c.orig	2026-07-30 18:42:47
++++ SDL_stb.c	2026-12-16 18:04:24
+@@ -30,83 +30,14 @@
+ #endif
+ 
+ #ifdef SDL_HAVE_STB
+-////////////////////////////////////////////////////////////////////////////
+-#define malloc SDL_malloc
+-#define realloc SDL_realloc
+-#define free SDL_free
+-#undef memcpy
+-#define memcpy SDL_memcpy
+-#undef memset
+-#define memset SDL_memset
+-#undef strcmp
+-#define strcmp SDL_strcmp
+-#undef strncmp
+-#define strncmp SDL_strncmp
+-#define strtol SDL_strtol
+-
+-#define abs SDL_abs
+-#define pow SDL_pow
+-#define ldexp SDL_scalbn
+-
+-#define STB_IMAGE_STATIC
+-#define STBI_NO_THREAD_LOCALS
+-#define STBI_FAILURE_USERMSG
+-#if defined(SDL_NEON_INTRINSICS)
+-#define STBI_NEON
+-#endif
+-#define STBI_ONLY_PNG
+-#define STBI_ONLY_JPEG
+-#define STBI_NO_GIF
+-#define STBI_NO_HDR
+-#define STBI_NO_LINEAR
+-#define STBI_NO_STDIO
+-#define STBI_ASSERT SDL_assert
+-#define STB_IMAGE_IMPLEMENTATION
+-#include "stb_image.h"
+-
+-////////////////////////////////////////////////////////////////////////////
+-#define MZ_ASSERT(x) SDL_assert(x)
+-//#undef memcpy
+-//#define memcpy SDL_memcpy
+-//#undef memset
+-//#define memset SDL_memset
+-#if SDL_BYTEORDER == SDL_LIL_ENDIAN
+-#define MINIZ_LITTLE_ENDIAN 1
+-#else
+-#define MINIZ_LITTLE_ENDIAN 0
+-#endif
+-#define MINIZ_USE_UNALIGNED_LOADS_AND_STORES 0
+-#define MINIZ_SDL_NOUNUSED
+-#include "miniz.h"
+-
+-#undef memset
++#include "SDL_stb_image.h"
++#include "SDL_miniz.h"
+ #endif // SDL_HAVE_STB
+ 
+ #ifdef SDL_HAVE_STB
+ static bool SDL_ConvertPixels_MJPG_to_NV12(int width, int height, const void *src, int src_pitch, void *dst, int dst_pitch)
+ {
+-    int w = 0, h = 0, format = 0;
+-    stbi__context s;
+-    stbi__start_mem(&s, src, src_pitch);
+-
+-    stbi__result_info ri;
+-    SDL_zero(ri);
+-    ri.bits_per_channel = 8;
+-    ri.channel_order = STBI_ORDER_RGB;
+-    ri.num_channels = 0;
+-
+-    stbi__nv12 nv12;
+-    nv12.w = width;
+-    nv12.h = height;
+-    nv12.pitch = dst_pitch;
+-    nv12.y = (stbi_uc *)dst;
+-    nv12.uv = nv12.y + (nv12.h * nv12.pitch);
+-
+-    void *pixels = stbi__jpeg_load(&s, &w, &h, &format, 4, &nv12, &ri);
+-    if (!pixels) {
+-        return false;
+-    }
+-    return true;
++    return SDL_stbi_jpeg_to_nv12(src, src_pitch, width, height, dst, dst_pitch);
+ }
+ #endif // SDL_HAVE_STB
+ 
+@@ -151,7 +82,7 @@
+     bool result;
+     int w = 0, h = 0, format = 0;
+     int len = (src_format == SDL_PIXELFORMAT_MJPG) ? src_pitch : (height * src_pitch);
+-    void *pixels = stbi_load_from_memory(src, len, &w, &h, &format, 4);
++    void *pixels = SDL_stbi_load_from_memory(src, len, &w, &h, &format, 4);
+     if (!pixels) {
+         return false;
+     }
+@@ -161,7 +92,7 @@
+     } else {
+         result = SDL_SetError("Expected image size %dx%d, actual size %dx%d", width, height, w, h);
+     }
+-    stbi_image_free(pixels);
++    SDL_stbi_image_free(pixels);
+ 
+     return result;
+ #else
+@@ -226,16 +157,16 @@
+         /* Unused palette entries will be opaque white */
+         SDL_memset(palette_colors, 0xff, sizeof(palette_colors));
+ 
+-        pixels = stbi_load_from_callbacks_with_palette(
+-            &rw_callbacks,
++        pixels = SDL_stbi_load_png_with_palette(
+             src,
++            &rw_callbacks,
+             &w,
+             &h,
+             palette_colors,
+             SDL_arraysize(palette_colors)
+         );
+     } else {
+-        pixels = stbi_load_from_callbacks(
++        pixels = SDL_stbi_load_from_callbacks(
+             &rw_callbacks,
+             src,
+             &w,
+@@ -348,7 +279,7 @@
+                 }
+                 dst += skip;
+             }
+-            stbi_image_free(pixels);
++            SDL_stbi_image_free(pixels);
+         }
+     } else {
+         SDL_SetError("Unknown image format: %d", format);
+@@ -356,7 +287,7 @@
+ 
+     if (!surface) {
+         /* The error message should already be set */
+-        stbi_image_free(pixels); /* calls SDL_free() */
++        SDL_stbi_image_free(pixels); /* calls SDL_free() */
+         SDL_SeekIO(src, start, SDL_IO_SEEK_SET);
+     }
+     return surface;
+@@ -483,12 +414,12 @@
+     }
+ 
+     size_t size = 0;
+-    void *png = tdefl_write_image_to_png_file_in_memory_ex(surface->pixels, surface->w, surface->h, SDL_BYTESPERPIXEL(surface->format), surface->pitch, &size, 6, MZ_FALSE, plte, plte_size, trns, trns_size);
++    void *png = SDL_miniz_write_image_to_png_file_in_memory_ex(surface->pixels, surface->w, surface->h, SDL_BYTESPERPIXEL(surface->format), surface->pitch, &size, 6, MZ_FALSE, plte, plte_size, trns, trns_size);
+     if (png) {
+         if (SDL_WriteIO(dst, png, size)) {
+             retval = true;
+         }
+-        mz_free(png); /* calls SDL_free() */
++        SDL_free(png);
+     } else {
+         SDL_SetError("Failed to convert and save image");
+     }
