@@ -1,0 +1,32 @@
+import libs = libsdl3%lib{SDL3}
+
+include ../sdl3-test/
+
+exe{testautomation}: {h c}{testautomation*} ../sdl3-test/libue{SDL3_test} \
+                     $libs testscript
+
+# testautomation_joystick.c includes "../src/joystick/usb_ids.h", a private
+# libsdl3 header.
+#
+exe{testautomation}: ../src/joystick/h{usb_ids}
+
+# The SDL3/SDL_test*.h headers of SDL3_test (see there).
+#
+c.poptions =+ "-I$src_root/upstream/sdl3-test"
+
+# Upstream's testautomation compile definitions.
+#
+if ($c.class == 'gcc')
+{
+  c.poptions += -DHAVE_WFORMAT -DHAVE_WFORMAT_EXTRA_ARGS
+
+  if ($c.id == 'gcc')
+    c.poptions += -DHAVE_WFORMAT_OVERFLOW
+}
+
+# Upstream links its tests as console programs.
+#
+if ($c.target.system == 'win32-msvc')
+  exe{testautomation}: c.loptions += /SUBSYSTEM:CONSOLE
+
+./: exe{testautomation} legal{LICENSE.txt}

@@ -1,0 +1,3 @@
+# src/ only holds a header for automation/ (see there).
+#
+./: {*/ -src/}

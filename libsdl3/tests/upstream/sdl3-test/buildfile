@@ -1,0 +1,9 @@
+import libs = libsdl3%lib{SDL3}
+
+# Upstream's SDL3_test library (src/test/), used by testautomation. libsdl3
+# does not install its SDL3/SDL_test*.h headers, so they are taken from
+# here, also when testing against an installed libsdl3.
+#
+libue{SDL3_test}: {h c}{*} SDL3/h{*} $libs
+
+c.poptions =+ "-I$src_base"

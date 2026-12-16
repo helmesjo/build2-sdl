@@ -1,0 +1,7 @@
+# Upstream's non-interactive test runner, with the dummy video and audio
+# drivers so it also runs without a display or an audio device.
+#
+env --timeout 120 --timeout-success \
+    SDL_VIDEODRIVER=dummy \
+    SDL_AUDIODRIVER=dummy \
+    -- $* 2>! == 0
