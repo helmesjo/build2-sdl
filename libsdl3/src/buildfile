@@ -331,8 +331,36 @@ elif $windows
   }
 }
 
-#obja{*}: c.poptions += -DSDL3_STATIC_BUILD
-#objs{*}: c.poptions += -DSDL3_SHARED_BUILD
+# Compile and link the library as upstream does. Only the public API
+# (SDL_DECLSPEC) is exported from the shared library, and on Linux the
+# exported symbols are versioned with upstream's version script.
+#
+cc.poptions += "-DSDL_BUILD_MAJOR_VERSION=$version.major" \
+               "-DSDL_BUILD_MINOR_VERSION=$version.minor" \
+               "-DSDL_BUILD_MICRO_VERSION=$version.patch"
+
+if $posix
+  c.coptions += -fvisibility=hidden
+
+# Upstream disables the deprecation warnings on Apple platforms.
+#
+if $macos
+  c.coptions += -Wno-deprecated-declarations
+
+libs{SDL3}: dynapi/file{SDL_dynapi.sym}: \
+  include = ($linux || $c.target.class == 'bsd' ? adhoc : false)
+
+if ($linux || $c.target.class == 'bsd')
+  libs{SDL3}: cc.loptions += "-Wl,--version-script=$src_base/dynapi/SDL_dynapi.sym"
+
+# Upstream enables large file and 64-bit time_t support on 32-bit glibc.
+#
+if ($c.stdlib == 'glibc' && \
+    $regex.match($c.target.cpu, '(i[3-6]86|arm|armv[4-7].*|mips|mipsel|powerpc|riscv32)'))
+  c.poptions += -D_FILE_OFFSET_BITS=64 -D_TIME_BITS=64
+
+obja{*}: cc.poptions += -DSDL_STATIC_LIB
+objs{*}: cc.poptions += -DDLL_EXPORT
 
 # Export options.
 #
