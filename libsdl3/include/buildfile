@@ -13,3 +13,8 @@ h{*}:
 # SDL_revision.h is generated and installed by src/buildfile.
 #
 h{SDL_revision*}: install = false
+
+# The SDL3_test library is only built for this package's tests, so its
+# headers are not installed either.
+#
+h{SDL_test*}: install = false
