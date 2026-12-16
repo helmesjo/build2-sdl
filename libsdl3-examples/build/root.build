@@ -15,3 +15,8 @@ exe{*}:
   test = false
   install = false
 }
+
+# Upstream links the examples as console programs.
+#
+if ($c.target.system == 'win32-msvc')
+  exe{*}: c.loptions += /SUBSYSTEM:CONSOLE
