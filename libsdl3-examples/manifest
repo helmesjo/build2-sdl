@@ -18,3 +18,84 @@ package-email: packaging@build2.org ; Mailing list.
 depends: * build2 >= 0.18.0
 depends: * bpkg >= 0.18.0
 depends: libsdl3 == $
+
+requires: clang ? ($c.target.class == 'macos') ; The Cocoa backends require Clang.
+
+# CI configuration
+#
+# The default Linux configurations build without the optional backends.
+#
+builds: -freebsd ; Not supported yet.
+build-exclude: macos*-gcc** ; The Cocoa backends require Clang.
+
+# The sys configurations below install the development packages of the
+# optional Linux backends, so that CI also builds them. They are disabled
+# until https://github.com/build2/build2/issues/555 is fixed: installing
+# system packages can hang the CI bots. The backends are loaded at run time
+# with dlopen(), so the static builds need no static system libraries.
+#
+#debian-builds: sys
+#debian-build-include: linux_debian*-**
+#debian-build-include: linux_ubuntu*-**
+#debian-build-exclude: **
+#debian-build-config:
+#\
+#sys:libx11
+#sys:libxcb1
+#sys:libxext
+#sys:libxcursor
+#sys:libxi
+#sys:libxfixes
+#sys:libxrandr
+#sys:libxss
+#sys:libxtst
+#sys:libgl
+#sys:libasound2
+#sys:libpulse
+#sys:libpipewire-0.3
+#sys:libjack-jackd2
+#sys:libsndio
+#sys:libdrm
+#sys:libgbm
+#sys:libudev
+#sys:libusb-1.0-0
+#sys:libdbus-1
+#sys:libibus-1.0
+#sys:libfribidi
+#sys:libthai
+#sys:liburing
+#\
+
+# Fedora library packages are mostly named without the lib prefix, which
+# bpkg falls back to (sys:libalsa-lib maps to alsa-lib-devel).
+#
+#fedora-builds: sys
+#fedora-build-include: linux_fedora*-**
+#fedora-build-exclude: **
+#fedora-build-config:
+#\
+#sys:libX11
+#sys:libxcb
+#sys:libXext
+#sys:libXcursor
+#sys:libXi
+#sys:libXfixes
+#sys:libXrandr
+#sys:libXScrnSaver
+#sys:libXtst
+#sys:libglvnd
+#sys:libalsa-lib
+#sys:libpulseaudio-libs
+#sys:libpipewire
+#sys:libjack-audio-connection-kit
+#sys:libsndio
+#sys:libdrm
+#sys:libmesa-libgbm
+#sys:libsystemd
+#sys:libusb1
+#sys:libdbus
+#sys:libibus
+#sys:libfribidi
+#sys:libthai
+#sys:liburing
+#\
